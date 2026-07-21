@@ -1,0 +1,660 @@
+<?php require_once '../config/db.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SLTDA Guide Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/idcardpreview.css?v=20260625">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+</head>
+<body>
+
+<nav class="navbar navbar-gov navbar-dark shadow sticky-top">
+    <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+        <a class="navbar-brand d-flex align-items-center" href="index.php">
+            <img src="../img/company_logo.png" alt="Company Logo" class="me-3" style="height: 70px; object-fit: contain;">
+            
+            <div class="d-flex flex-column justify-content-center">
+                <span class="d-block fw-bold fs-4 text-uppercase" style="letter-spacing: 0.5px; line-height: 1.1;">
+                    TOUR GUIDE ID MANAGEMENT SYSTEM
+                </span>
+                <span class="text-info opacity-75" style="font-size: 0.9rem;">Official Administrative Portal</span>
+            </div>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <!-- Quick navigation: open bulk print mode screen from header actions. -->
+            <a href="Bulkbrintmode.php" class="bulk-print-header-btn btn-hover-animate">
+                <i class="fas fa-layer-group me-2"></i> BULK PRINT MODE
+            </a>
+            <button class="btn btn-outline-light btn-sm px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="fas fa-file-import me-2"></i> BATCH IMPORT (EXCEL)
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    <div id="dashboardWrapper" class="dashboard-container">
+        
+        <div id="searchSection" class="search-sidebar shadow-sm">
+            <div class="search-header-content mb-4 text-center">
+                <h2 class="fw-bold text-dark mb-1">Record Search</h2>
+                <p class="text-muted small">Access and manage official guide profiles.</p>
+            </div>
+            <form id="searchForm" class="row g-3">
+                <div class="col-12">
+                    <label class="data-label mb-1">Guide Category</label>
+                    <select id="guideType" class="form-select" required>
+                        <option value="National">National Guide</option>
+                        <option value="Chauffeur">Chauffeur Guide</option>
+                        <option value="Area">Area Guide</option>
+                        <option value="Site">Site Guide</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="data-label mb-1">Guide Identification ID</label>
+                    <div class="input-group shadow-sm">
+                        <input type="text" id="guideIdInput" class="form-control" placeholder="e.g. N-1534" required>
+                        <button class="btn btn-primary px-4 fw-bold btn-hover-animate" type="submit" style="background-color: #1e3a8a;">FIND</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div id="recordView" class="record-display-area">
+            <div class="record-card shadow">
+                <div class="record-header-strip d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0 fw-bold" id="titleGuideId"></h3>
+                    <button class="btn btn-outline-light btn-sm px-4 rounded-pill" onclick="goBack()">
+                        <i class="fas fa-times me-2"></i> CLOSE
+                    </button>
+                </div>
+
+                <div class="row g-0">
+                    <div class="col-md-3 profile-sidebar text-center">
+                       <div class="image-wrapper mb-4 shadow-sm" onclick="triggerPhotoUpdate()" style="cursor: pointer;">
+                          <img id="displayImage" src="../img/default_photo.png" class="guide-portrait">
+                          <!-- NewUpdate: use the shared default photo asset so the preview never 404s. -->
+                        </div>
+                        <div class="d-flex flex-column w-100 overflow-hidden"> 
+                          <h4 id="displayNameNick" class="fw-bold text-dark mb-1"></h4>
+                        </div>
+                        <div id="statusBadgeDisplay"></div>
+                        <hr class="my-4 w-100">
+                        <a id="displayQrLink" href="#" target="_blank" class="btn btn-sm btn-outline-dark w-100 btn-hover-animate">
+                            <i class="fas fa-qrcode me-2"></i> ONLINE PROFILE
+                        </a>
+                    </div>
+
+                    <div class="col-md-9 bg-white">
+                        <div class="info-grid">
+                            <div class="data-group" style="grid-column: span 2;">
+                                <div class="data-label">Full Name</div>
+                                <div id="displayName" class="data-value"></div>
+                            </div>
+                            <div class="data-group">
+                                <div class="data-label">NIC Number</div>
+                                <div id="displayNic" class="data-value"></div>
+                            </div>
+                            <div class="data-group">
+                                <div class="data-label">Category</div>
+                                <div id="displayCategory" class="data-value"></div>
+                            </div>
+                            <div id="siteDataGroup" class="data-group hidden">
+                                <div class="data-label">Assigned Site</div>
+                                <div id="displaySite" class="data-value text-site-bold fw-bold"></div>
+                            </div>
+                            <div class="data-group">
+                                <div class="data-label">Province</div>
+                                <div id="displayProvince" class="data-value"></div>
+                            </div>
+                            <div class="data-group">
+                                <div class="data-label">Languages</div>
+                                <div id="displayLanguages" class="data-value"></div>
+                            </div>
+                            <div class="data-group" style="grid-column: span 3;">
+                                <div class="data-label">Registered Address</div>
+                                <div id="displayAddress" class="data-value small"></div>
+                            </div>
+                        </div>
+
+                        <div class="admin-section">
+                            <form id="updateForm" class="row g-4">
+                                <input type="hidden" id="hiddenId">
+                                <input type="hidden" id="currentGuideId">
+
+                                <div class="col-md-6">
+                                    <label class="data-label mb-2">Registration Date</label>
+                                    <input type="date" id="editRegDate" class="form-control border-0 shadow-sm">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="data-label mb-2">Expiry Date</label>
+                                    <input type="date" id="editExpDate" class="form-control border-0 shadow-sm">
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" id="genIdBtn" class="btn btn-primary px-5 fw-bold shadow rounded-pill btn-hover-animate" style="background-color: #1e3a8a;">
+                                        <i class="fas fa-print me-2"></i> GENERATE ID CARD
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <?php include 'idcardpreview.php'; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <form id="photoForm" class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header text-white border-0 py-3" style="background-color: var(--navy);">
+                <h6 class="modal-title fw-bold">
+                    <i class="fas fa-camera-retro me-2 text-info"></i>UPDATE PHOTO
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <input type="file" id="photoInput" class="form-control mb-3 shadow-sm border-2" accept="image/*" required>
+                
+                <div id="photoPreviewContainer" class="mb-3 hidden">
+                    <div class="p-1 bg-light rounded-3 shadow-sm border">
+                        <img id="imgPreview" src="" class="img-fluid rounded-3" style="max-height: 180px; width: 100%; object-fit: cover;">
+                    </div>
+                </div>
+
+                <button type="submit" id="uploadPhotoBtn" class="btn btn-primary w-100 fw-bold rounded-pill py-2 btn-hover-animate shadow" style="background-color: var(--navy); border: none;">
+                    <i class="fas fa-cloud-upload-alt me-2"></i> UPDATE NOW
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" action="../auth/batch_import.php" method="POST" enctype="multipart/form-data">
+            <div class="modal-header bg-navy text-white" style="background-color: #1e3a8a;">
+                <h5 class="modal-title">Batch Record Import</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-4">Upload a CSV file containing guide records.</p>
+                <div class="mb-3">
+                    <label class="fw-bold mb-2">Select CSV File</label>
+                    <input type="file" name="import_file" class="form-control" accept=".csv" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary px-4" style="background-color: #1e3a8a;">Start Import</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="modal fade" id="genSuccessModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-body text-center p-4">
+                <div class="mb-3">
+                    <i class="fas fa-check-circle fa-4x text-success animate__animated animate__bounceIn"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">ID Generated Successfully</h5>
+                <p class="text-muted small mb-4">The record for <span id="successGuideId" class="fw-bold"></span> has been updated and the ID card is ready for printing.</p>
+                <button type="button" class="btn btn-primary btn-sm px-4 fw-bold rounded-pill" data-bs-dismiss="modal" style="background-color: #1e3a8a;">
+                    DONE
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php if (isset($_GET['import_success'])): ?>
+<div class="modal fade" id="successModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-body text-center p-4">
+                <div class="mb-3">
+                    <i class="fas fa-check-circle fa-4x text-success animate__animated animate__bounceIn"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Import Successful</h5>
+                
+                <div class="my-3 p-2 bg-light rounded shadow-sm">
+                    <p class="text-muted small mb-1">
+                        <i class="fas fa-sync me-1 text-primary"></i> 
+                        Total Synchronized: <strong><?php echo (int)$_GET['import_success']; ?></strong>
+                    </p>
+                    <?php if (isset($_GET['new_added'])): ?>
+                    <p class="text-success small mb-0 fw-bold">
+                        <i class="fas fa-plus-circle me-1"></i> 
+                        New Records Added: <?php echo (int)$_GET['new_added']; ?>
+                    </p>
+                    <?php endif; ?>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-sm px-4 fw-bold rounded-pill" data-bs-dismiss="modal" style="background-color: #1e3a8a;">
+                    CONTINUE
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- NewUpdate: Load html2canvas + jsPDF so the preview can export directly to PDF. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+        crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+        crossorigin="anonymous"></script>
+<!-- Updated: Print now uses PDF export for stable output (no browser CSS recalculation) -->
+<script src="../assets/js/idcardpreview.js?v=20260625d"></script>
+<script>
+// Track current guide data for preview rendering
+let currentGuide = null;
+
+// Normalize image paths to resolve correctly
+function normalizeImagePath(path) {
+    if (!path) return '../assets/img/default.jpg';
+    const cleaned = String(path).trim().replace(/\\/g, '/');
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://') || cleaned.startsWith('data:')) {
+        return cleaned;
+    }
+    if (cleaned.startsWith('/') || cleaned.startsWith('../')) {
+        return cleaned;
+    }
+    if (cleaned.startsWith('img/')) {
+        return `../${cleaned}`;
+    }
+    if (cleaned.startsWith('profile_pictures/')) {
+        return `../img/${cleaned}`;
+    }
+    const imgIndex = cleaned.indexOf('img/profile_pictures/');
+    if (imgIndex !== -1) {
+        return `../${cleaned.slice(imgIndex)}`;
+    }
+    return `../img/profile_pictures/${cleaned}`;
+}
+
+// Normalize QR paths for the QR link
+function normalizeQrPath(path) {
+    if (!path) return '#';
+    const cleaned = String(path).trim().replace(/\\/g, '/');
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://') || cleaned.startsWith('data:')) {
+        return cleaned;
+    }
+    if (cleaned.startsWith('/') || cleaned.startsWith('../')) {
+        return cleaned;
+    }
+    return `../${cleaned}`;
+}
+
+// Toggle ID preview visibility
+function toggleIdPreview(forceShow) {
+    const preview = document.getElementById('idPreview');
+    if (!preview) return;
+    if (typeof forceShow === 'boolean') {
+        preview.classList.toggle('hidden', !forceShow);
+        return;
+    }
+    preview.classList.toggle('hidden');
+}
+
+// Generate QR code for guide
+function generateQrForGuide(guideId) {
+    const cleaned = String(guideId || '').trim();
+    if (!cleaned) {
+        return Promise.reject(new Error('Guide ID missing for QR generation.'));
+    }
+    return fetch('qr-generator.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'guide_id=' + encodeURIComponent(cleaned)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status !== 'success') {
+            throw new Error(data.message || 'QR generation failed.');
+        }
+        return data;
+    });
+}
+
+// Update part: sync generated QR output to the preview card and online profile link.
+function applyGeneratedQrToUi(qrData, expectedGuideId = '') {
+    const activeGuideId = String(document.getElementById('currentGuideId')?.value || '').trim();
+    if (expectedGuideId && activeGuideId && activeGuideId !== expectedGuideId) {
+        // Update part: prevent stale async QR responses from overwriting a newer search result.
+        return;
+    }
+
+    const qrPath = qrData && qrData.qr_path ? String(qrData.qr_path) : '';
+    const qrImg = document.getElementById('cardQr');
+    if (qrImg && qrPath) {
+        if (qrPath.startsWith('http://') || qrPath.startsWith('https://')) {
+            qrImg.src = qrPath;
+        } else {
+            qrImg.src = `../${qrPath}?t=${Date.now()}`;
+        }
+    }
+
+    const qrLink = document.getElementById('displayQrLink');
+    const profileUrl = qrData && qrData.qr_profile_url ? String(qrData.qr_profile_url) : '';
+    if (qrLink) {
+        qrLink.href = profileUrl || (qrPath ? normalizeQrPath(qrPath) : '#');
+    }
+
+    if (currentGuide && profileUrl) {
+        // Update part: keep current guide data in sync for preview refresh / printing.
+        currentGuide.qr_code_path = profileUrl;
+    }
+}
+
+// Search Controller
+document.getElementById('searchForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const id = document.getElementById('guideIdInput').value;
+    const type = document.getElementById('guideType').value;
+
+    fetch(`get_guide.php?id=${encodeURIComponent(id)}&type=${type}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                const g = data.guide;
+                currentGuide = { ...g };
+
+                // --- NEW HEADER COLOR LOGIC ---
+                const headerStrip = document.querySelector('.record-header-strip');
+                headerStrip.classList.remove('bg-national', 'bg-chauffeur', 'bg-area', 'bg-site');
+                headerStrip.classList.add('bg-' + g.type_name.toLowerCase());
+                // ------------------------------
+
+                document.getElementById('dashboardWrapper').classList.add('transition-active');
+                // toggleIdPreview(false); // Hide preview initially
+                
+                document.getElementById('titleGuideId').innerText = g.guide_id;
+                document.getElementById('hiddenId').value = g.id;
+                // NEW: Keep current guide ID in hidden input for QR-related scripts.
+                const currentGuideIdInput = document.getElementById('currentGuideId');
+                if (currentGuideIdInput) {
+                    currentGuideIdInput.value = g.guide_id || '';
+                }
+                document.getElementById('displayName').innerText = g.name_initials;
+                document.getElementById('displayNameNick').innerText = g.name_nick;
+                document.getElementById('displayNic').innerText = g.nic;
+                document.getElementById('displayCategory').innerText = g.type_name;
+                document.getElementById('displayLanguages').innerText = g.languages || 'English';
+                document.getElementById('displayAddress').innerText = `${g.address1}, ${g.address2}`;
+                document.getElementById('displayProvince').innerText = g.province_name || 'N/A';
+                
+                const siteWrapper = document.getElementById('siteDataGroup');
+                if (g.type_name === 'Site') {
+                    siteWrapper.classList.remove('hidden');
+                    document.getElementById('displaySite').innerText = g.site || 'N/A';
+                } else {
+                    siteWrapper.classList.add('hidden');
+                }
+
+                const status = g.status || 'Pending';
+                const statusClass = status === 'Printed' ? 'status-printed' : 'status-pending';
+                document.getElementById('statusBadgeDisplay').innerHTML = `<span class="badge-status ${statusClass}">${status}</span>`;
+
+                document.getElementById('editRegDate').value = g.reg_date;
+                document.getElementById('editExpDate').value = g.expiry_date;
+                
+                if (g.image_path) document.getElementById('displayImage').src = normalizeImagePath(g.image_path);
+                if (g.qr_code_path) document.getElementById('displayQrLink').href = normalizeQrPath(g.qr_code_path);
+
+                // NEW: Render and show preview immediately after Find.
+                if (typeof renderIdCardPreview === 'function') {
+                    renderIdCardPreview(currentGuide);
+                }
+                toggleIdPreview(true);
+
+                // Update part: generate QR immediately after FIND so preview uses the latest code.
+                const searchedGuideId = String(g.guide_id || '').trim();
+                if (searchedGuideId) {
+                    generateQrForGuide(searchedGuideId)
+                        .then((qrData) => {
+                            applyGeneratedQrToUi(qrData, searchedGuideId);
+                        })
+                        .catch((err) => {
+                            console.warn('QR generation on FIND warning:', err);
+                        });
+                }
+            } else {
+                alert('âš ï¸ Record not found.');
+            }
+        });
+});
+
+function goBack() {
+    document.getElementById('dashboardWrapper').classList.remove('transition-active');
+    toggleIdPreview(false);
+}
+
+// Validation Logic & Update Controller
+document.getElementById('updateForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const regDate = document.getElementById('editRegDate').value;
+    const expDate = document.getElementById('editExpDate').value;
+
+    // Date Validation
+    if (regDate && expDate && expDate < regDate) {
+        alert("âš ï¸ DATE ERROR: Expiry Date cannot be earlier than Registration Date.");
+        return;
+    }
+
+    const btn = document.getElementById('genIdBtn');
+    const originalContent = btn.innerHTML;
+    
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> PROCESSING...';
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append('id', document.getElementById('hiddenId').value);
+    formData.append('reg_date', regDate);
+    formData.append('exp_date', expDate);
+    formData.append('guide_id', document.getElementById('titleGuideId').innerText);
+    formData.append('category', document.getElementById('displayCategory').innerText);
+
+    const selectedPhoto = document.getElementById('photoInput')?.files?.[0];
+    if (selectedPhoto) {
+        formData.append('image', selectedPhoto);
+    }
+
+    fetch('update_guide.php', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = originalContent;
+        
+        if(data.success) {
+            const currentId = document.getElementById('titleGuideId').innerText;
+            document.getElementById('successGuideId').innerText = currentId;
+            
+            var genModal = new bootstrap.Modal(document.getElementById('genSuccessModal'));
+            genModal.show();
+            
+            document.getElementById('statusBadgeDisplay').innerHTML = `<span class="badge-status status-printed">Printed</span>`;
+
+            // Update current guide data and render preview
+            if (currentGuide) {
+                currentGuide.reg_date = regDate;
+                currentGuide.expiry_date = expDate;
+                if (data.new_path) {
+                    currentGuide.image_path = data.new_path;
+                    document.getElementById('displayImage').src = data.new_path + '?v=' + new Date().getTime();
+                }
+            }
+
+            if (currentGuide && typeof renderIdCardPreview === 'function') {
+                renderIdCardPreview(currentGuide);
+                toggleIdPreview(true);
+
+                // Generate and update QR code
+                generateQrForGuide(currentGuide.guide_id)
+                    .then((qrData) => {
+                        // Update part: reuse shared QR UI sync logic after update/save.
+                        applyGeneratedQrToUi(qrData, String(currentGuide.guide_id || '').trim());
+
+                        // NEW: Print after QR refresh attempt.
+                        if (typeof printIdPreview === 'function') {
+                            printIdPreview();
+                        }
+                    })
+                    .catch((err) => {
+                        console.warn('QR generation warning:', err);
+                        // NEW: Print even if QR generation fails.
+                        if (typeof printIdPreview === 'function') {
+                            printIdPreview();
+                        }
+                    });
+            }
+        } else {
+            alert('âŒ Error: ' + data.message);
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = originalContent;
+        console.error('Fetch error:', err);
+    });
+});
+
+<?php if (isset($_GET['import_success'])): ?>
+    var successModal = new bootstrap.Modal(document.getElementById('successModal'));
+    successModal.show();
+    window.history.replaceState({}, document.title, window.location.pathname);
+<?php endif; ?>
+
+// Photo Modal Logic
+function triggerPhotoUpdate() {
+    const modalElement = document.getElementById('photoModal');
+    if (modalElement) {
+        const pModal = new bootstrap.Modal(modalElement);
+        pModal.show();
+    }
+}
+
+// 2. Fixed ID from 'photoInput' to 'newPhotoInput'
+document.getElementById('photoInput').onchange = function (evt) {
+    const [file] = this.files;
+    if (file) {
+        document.getElementById('photoPreviewContainer').classList.remove('hidden');
+        document.getElementById('imgPreview').src = URL.createObjectURL(file);
+    }
+};
+
+// 3. photoForm submission with proper FormData keys and error handling
+document.getElementById('photoForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const btn = document.getElementById('uploadPhotoBtn');
+    const original = btn.innerHTML;
+    
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> UPLOADING...';
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append('id', document.getElementById('hiddenId').value);
+    formData.append('guide_id', document.getElementById('titleGuideId').innerText);
+    formData.append('category', document.getElementById('displayCategory').innerText);
+    formData.append('image', document.getElementById('photoInput').files[0]);
+
+    fetch('update_photo.php', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = original;
+
+        if(data.success) {
+            const newImagePath = data.new_path + '?v=' + new Date().getTime();
+
+            // Update the main record image with a cache-buster
+            document.getElementById('displayImage').src = newImagePath;
+
+            if (currentGuide) {
+                currentGuide.image_path = data.new_path;
+            }
+
+            if (currentGuide && typeof renderIdCardPreview === 'function') {
+                renderIdCardPreview(currentGuide);
+                toggleIdPreview(true);
+            }
+            
+            const modalInstance = bootstrap.Modal.getInstance(document.getElementById('photoModal'));
+            if (modalInstance) modalInstance.hide();
+            
+            alert('âœ… Profile photo updated successfully.');
+        } else {
+            alert('âŒ Upload Failed: ' + data.message);
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = original;
+        alert('âŒ System Error: Check update_photo.php');
+    });
+});
+// Function to update the nickname and adjust font size dynamically
+function updateNicknameDisplay(name) {
+    const nameElem = document.getElementById('displayNameNick');
+    nameElem.textContent = name;
+
+    // Define font sizes (in rem or px) based on character count
+    let fontSize;
+
+    if (name.length > 20) {
+        fontSize = "0.9rem";  // Very long names (e.g., full initials + surname)
+    } else if (name.length > 15) {
+        fontSize = "1.1rem";  // Medium-long names
+    } else if (name.length > 10) {
+        fontSize = "1.3rem";  // Standard names
+    } else {
+        fontSize = "1.5rem";  // Short nicknames
+    }
+
+    nameElem.style.fontSize = fontSize;
+}
+
+//pdf download logic
+const pdfButton = document.getElementById('btnDownloadPdf');
+if (pdfButton) {
+    pdfButton.addEventListener('click', async function(event) {
+        event.preventDefault();
+        if (typeof downloadIdCardPdf !== 'function') {
+            alert('PDF export is not available right now.');
+            return;
+        }
+
+        if (pdfButton.disabled) {
+            return;
+        }
+
+        const originalInner = pdfButton.innerHTML;
+        pdfButton.disabled = true;
+        pdfButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> PREPARING PDF...';
+
+        try {
+            await downloadIdCardPdf();
+        } catch (error) {
+            console.error('PDF download failed:', error);
+            alert('Unable to build the download-ready PDF. Please try again.');
+        } finally {
+            pdfButton.disabled = false;
+            pdfButton.innerHTML = originalInner;
+        }
+    });
+}
+
+
+</script>
+</body>
+</html>
+

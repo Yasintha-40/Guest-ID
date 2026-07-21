@@ -1,0 +1,303 @@
+:root {
+    --navy: #1e3a8a;
+    --gov-gold: #ffd700;
+    --soft-bg: #f8fafc;
+}
+
+body {
+    background-color: var(--soft-bg);
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+}
+
+.navbar-gov {
+    background: linear-gradient(135deg, #1e3a8a 0%, #162e6e 100%);
+    border-bottom: 3px solid var(--gov-gold);
+}
+
+/* Layout Transitions */
+.dashboard-container {
+    display: flex;
+    flex-direction: row;
+    gap: 2rem;
+    align-items: flex-start;
+    width: 100%;
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-sidebar {
+    background: white;
+    padding: 3rem;
+    border-radius: 1.5rem;
+    flex: 0 0 100%;
+    max-width: 750px;
+    margin: 40px auto;
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Centers internal content */
+    display: flex;
+    flex-direction: column;
+    align-items: center; 
+}
+
+.record-display-area {
+    flex: 0 0 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(50px);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Split Active States */
+.transition-active .search-sidebar {
+    flex: 0 0 350px;
+    margin-left: 0;
+    margin-top: 0;
+    padding: 2rem;
+}
+
+.transition-active .record-display-area {
+    flex: 1;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.transition-active .search-header-content p { display: none; }
+
+/* Profile Sidebar Centering Fix */
+.profile-sidebar {
+    background: #f1f5f9;
+    padding: 3rem 2rem;
+    border-right: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center; 
+}
+
+.image-wrapper {
+    width: 180px;
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    background-color: #f1f5f9; /* Soft grey background for missing images */
+    border-radius: 1rem;
+}
+
+.guide-portrait {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 1rem;
+    border: 5px solid white;
+    transition: filter 0.3s ease;
+}
+
+/* Photo Update Hover Effect */
+.image-wrapper:hover .guide-portrait {
+    filter: brightness(0.8);
+}
+
+.image-wrapper::after {
+    content: '\f030';
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    color: white;
+    font-size: 2rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.image-wrapper:hover::after {
+    opacity: 1;
+}
+
+/* Button Hover Animation */
+.btn-hover-animate {
+    transition: all 0.3s ease;
+}
+
+.btn-hover-animate:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(30, 58, 138, 0.3);
+    filter: brightness(1.1);
+}
+
+.btn-hover-animate:active {
+    transform: translateY(-1px);
+}
+
+/* Header action: navigate directly to bulk print mode. */
+.bulk-print-header-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.38rem 1rem;
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    color: #fff;
+    background: linear-gradient(135deg, #d5aa1f 0%, #b78910 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 6px 14px rgba(146, 101, 9, 0.22);
+}
+
+.bulk-print-header-btn:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+/* --- Modernized Dropdown Styling --- */
+.form-select {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px; /* Smooth rounded corners */
+    padding: 0.75rem 1.25rem;
+    font-weight: 500;
+    color: #334155;
+    background-color: #ffffff;
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    /* Custom Navy Arrow */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%231e3a8a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-position: right 1.25rem center;
+}
+
+.form-select:hover {
+    border-color: #cbd5e1;
+    background-color: #fcfdfe;
+}
+
+.form-select:focus {
+    border-color: #1e3a8a;
+    box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
+    outline: none;
+}
+
+/* --- The "Inside" Styling --- */
+.form-select option {
+    font-weight: 500;
+    padding: 15px;
+    background-color: #fff;
+    color: #1e293b;
+}
+
+.form-select option:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+.form-control {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.75rem 1.25rem;
+    transition: all 0.2s ease;
+}
+
+.form-control:focus {
+    border-color: #1e3a8a;
+    box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
+}
+
+/* UI Elements */
+.record-card {
+    background: white;
+    border-radius: 1.5rem;
+    overflow: hidden;
+}
+/* Specifically targeting the nickname in the record card */
+#displayNameNick {
+    display: block;
+    width: 100%;
+    white-space: nowrap;    /* Keeps text on one line so it can scale */
+    overflow: visible;      /* Removed hidden/ellipsis */
+    line-height: 1.2;
+    transition: font-size 0.2s ease; /* Makes the transition smooth when loading */
+    text-align: center;
+}
+
+.record-header-strip {
+    background: var(--navy);
+    color: white;
+    padding: 1.25rem 2rem;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    padding: 2.5rem;
+}
+
+.data-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #64748b;
+    font-weight: 700;
+}
+
+.data-value {
+    font-size: 1.1rem;
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.admin-section {
+    background: #f8fafc;
+    padding: 2rem 2.5rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.badge-status {
+    padding: 0.5rem 1.5rem;
+    border-radius: 2rem;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Dynamic Header Backgrounds */
+
+/* National - Professional Green */
+.bg-national {
+    background: linear-gradient(135deg, #16a34a 0%, #14532d 100%) !important;
+}
+
+/* Chauffeur - Vibrant Golden Yellow */
+.bg-chauffeur {
+    background: linear-gradient(135deg, #eab308 0%, #854d0e 100%) !important;
+}
+
+/* Area - Deep Sunset Orange */
+.bg-area {
+    background: linear-gradient(135deg, #f97316 0%, #9a3412 100%) !important;
+}
+
+/* Site - Rich Crimson Red */
+.bg-site {
+    background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%) !important;
+}
+
+/* Ensure the text and buttons stay white on dark backgrounds */
+.record-header-strip {
+    transition: background 0.4s ease; /* Makes the color swap smooth */
+}
+
+/* Specific styling for the Assigned Site value */
+.text-site-bold {
+    color: #dc2626 !important;
+}
+#siteDataGroup:not(.hidden) {
+    animation: fadeIn 1s ease-in;
+}
+
+.status-pending { background: #fef3c7; color: #92400e; }
+.status-printed { background: #dcfce7; color: #166534; }
+
+.hidden { display: none !important; }
