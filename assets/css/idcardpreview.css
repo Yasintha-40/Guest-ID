@@ -402,8 +402,23 @@
 
 .card-back-value {
   min-width: 0;
-  font-weight: 500;
+  font-weight: 700;
   color: #000000; /* UPDATED: Changed from #111827 to True Black */
+}
+
+.card-languages {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+  color: #000000; /* UPDATED: Ensure languages are True Black */
+  font-weight: 700;
+}
+
+.card-languages--small {
+  font-size: 0.85em;
 }
 
 /* Area Guide: reduce gap between colon and value */
@@ -465,7 +480,7 @@
   width: 100%;
   max-width: 185px;        
   font-size: inherit;      /* Address section Front size */
-  font-weight: 500;
+  font-weight: 700;
   color: #000000;          /* UPDATED: Changed from #111827 to True Black */
   margin: 0;               /* Ensure no margin on any line */
   padding: 0;              /* Ensure no padding on any line */
