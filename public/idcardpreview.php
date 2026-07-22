@@ -19,7 +19,7 @@
             <div class="card-portrait">
                 <img id="cardFrontBg" class="card-bg"
                     src="../img/National_ID_Frontend.png?v=20260625d"
-                    alt="ID Card Front Template">
+                    alt="National ID Card Front Template">
                 <img id="cardPhoto" class="card-photo" src="../img/default_photo.png" alt="Guide Photo">
                 <div id="cardNickName" class="card-name"></div>
                 <div id="cardGuideType" class="card-guide-type"></div>

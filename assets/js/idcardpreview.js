@@ -100,10 +100,14 @@ function renderIdCardPreview(guide) {
     const isSiteType = typeName.includes('site') || guideIdPrefix === 'S';
     const isAreaType = typeName.includes('area') || guideIdPrefix === 'A';
     const isChauffeurType = typeName.includes('chauffeur');
-    const isNationalType = !isSiteType && !isAreaType && typeName.includes('national');
+    const isNationalType = !isSiteType && !isAreaType && !isChauffeurType && (
+        typeName.includes('national') || guideIdPrefix === 'N' || guideIdPrefix === ''
+    );
     // NEW: Use updated National Guide templates for the default preview.
-    let defaultFront = '../img/National_ID_Frontend.png?v=20260625d';
-    let defaultBack = '../img/National_ID_Back.png?v=20260625';
+    const nationalFrontImage = '../img/National_ID_Frontend.png?v=20260625d';
+    const nationalBackImage = '../img/National_ID_Back.png?v=20260625';
+    let defaultFront = nationalFrontImage;
+    let defaultBack = nationalBackImage;
 
     function normalizeProvinceKey(rawValue) {
         const base = String(rawValue || '')
@@ -120,7 +124,7 @@ function renderIdCardPreview(guide) {
         return base;
     }
 
-    if (typeName.includes('chauffeur')) {
+    if (isChauffeurType) {
         // NEW: Use Chauffeur templates when user selects Chauffeur Guide.
         defaultFront = '../img/profile_pictures/other/Chauffeur/chauffeur_guide_front_side.jpg';
         defaultBack = '../img/profile_pictures/other/Chauffeur/chofa_guide_back_side.jpg';
@@ -164,6 +168,9 @@ function renderIdCardPreview(guide) {
         if (siteFrontByProvince[provinceKey]) {
             defaultFront = siteFrontByProvince[provinceKey];
         }
+    } else if (isNationalType) {
+        defaultFront = nationalFrontImage;
+        defaultBack = nationalBackImage;
     }
 
     // NEW: Apply template-specific styling hooks for layout tweaks.
