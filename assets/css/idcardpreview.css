@@ -189,7 +189,7 @@
   top: 57.7%;
   width: 100%;
   text-align: center;
-  font-weight: 400;
+  font-weight: 700;
   font-size: 0.88rem;
   color: #000000; /* UPDATED: Changed from #1e293b to True Black */
   z-index: 3;
@@ -200,7 +200,7 @@
   top: 57.6%;
   width: 100%;
   text-align: center;
-  font-weight: 500;
+  font-weight: 700;
   font-size: 0.85rem;
   color: #000000; /* UPDATED: Changed from #1e293b to True Black */
   z-index: 3;
@@ -362,13 +362,13 @@
 /* Apply this to ALL guide types */
 .card-back-label,
 .card-address-label {
-    font-weight: 480; /* Semi-bold weight */
+  font-weight: 700; /* Bold weight */
     color: #000000;   /* UPDATED: Changed from #0d1218 to True Black */
 }
 
 /* Specifically targeting the colons across all types */
 .card-back-colon {
-    font-weight: 480; /* Matching weight */
+  font-weight: 700; /* Matching weight */
     color: #000000;   /* UPDATED: Changed from #0d1218 to True Black */
     text-align: left;
     padding-left: 4px;
