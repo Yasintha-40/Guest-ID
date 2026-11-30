@@ -1,0 +1,27 @@
+﻿:root { --navy: #1e3a8a; --navy-dark: #162e6e; --gold: #ffd700; }
+body.app-page { background: #f8fafc; color: #1e293b; font-family: 'Segoe UI', Roboto, sans-serif; }
+.app-header { background: linear-gradient(135deg, var(--navy), var(--navy-dark)); border-bottom: 3px solid var(--gold); box-shadow: 0 8px 24px rgba(15,23,42,.12); }
+.app-header-inner { min-height: 94px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1.5rem; }
+.app-brand { display: flex; align-items: center; gap: 1rem; color: white; text-decoration: none; }
+.app-brand:hover { color: white; }
+.app-brand img { width: 70px; height: 70px; object-fit: contain; }
+.app-brand-title { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.15; letter-spacing: .5px; }
+.app-brand-subtitle { color: #7dd3fc; font-size: .9rem; }
+.app-page main { max-width: 1400px; }
+.app-page h1, .app-page h2 { color: #1e293b; font-weight: 700; }
+.app-page .btn-primary { background-color: var(--navy); border-color: var(--navy); font-weight: 600; }
+.app-page .btn-primary:hover, .app-page .btn-primary:focus { background-color: var(--navy-dark); border-color: var(--navy-dark); }
+.app-page .btn-outline-primary { color: var(--navy); border-color: var(--navy); }
+.app-page .btn-outline-primary:hover { color: white; background: var(--navy); }
+.app-page .card, .app-page .table-responsive { border: 0; border-radius: 1rem !important; box-shadow: 0 4px 18px rgba(15,23,42,.07) !important; }
+.app-page .card { padding: 1.5rem; }
+.app-page .form-control, .app-page .form-select { min-height: 42px; border-color: #cbd5e1; }
+.app-page .form-control:focus, .app-page .form-select:focus { border-color: #6380c5; box-shadow: 0 0 0 .2rem rgba(30,58,138,.12); }
+.app-page .form-label { font-weight: 600; color: #475569; }
+.app-page .table thead th { background: #f1f5f9; color: #475569; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.app-page .table th, .app-page .table td { padding: .85rem 1rem; vertical-align: middle; }
+.result-card { max-width: 850px; margin: 2rem auto; }
+.result-counts { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
+.result-count { background: #f1f5f9; border-radius: .75rem; padding: .75rem 1rem; flex: 1 1 150px; }
+.result-count strong { display: block; color: var(--navy); font-size: 1.5rem; }
+@media (max-width: 600px) { .app-header-inner { flex-wrap: wrap; } .app-brand img { width: 52px; height: 52px; } .app-brand-title { font-size: 1rem; } .app-brand-subtitle { font-size: .8rem; } }

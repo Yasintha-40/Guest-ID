@@ -1,5 +1,6 @@
 <?php
 require_once '../config/db.php';
+require_once '../config/storage.php';
 header('Content-Type: application/json');
 
 $id = $_GET['id'] ?? '';
@@ -20,6 +21,8 @@ $stmt->execute([$cleanId, $type]);
 $guide = $stmt->fetch();
 
 if ($guide) {
+    $localPhoto = guide_file(guide_storage_dir($guide['type_name'], $guide['province_name'], 'photo'), guide_id_clean($guide['guide_id']));
+    if ($localPhoto) $guide['image_path'] = 'guide_file.php?kind=photo&id=' . $guide['id'];
     // Force "N/A" if the join didn't find a province name
     if (empty($guide['province_name'])) {
         $guide['province_name'] = 'N/A';

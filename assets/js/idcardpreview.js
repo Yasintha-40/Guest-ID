@@ -198,6 +198,7 @@ function renderIdCardPreview(guide) {
     function normalizePath(path) {
         if (!path) return '';
         const cleaned = String(path).trim().replace(/\\/g, '/');
+        if (cleaned.startsWith('guide_file.php?')) return cleaned;
         if (cleaned.startsWith('http://') || cleaned.startsWith('https://') || cleaned.startsWith('data:')) {
             return cleaned;
         }

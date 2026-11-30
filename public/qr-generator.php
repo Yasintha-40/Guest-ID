@@ -6,6 +6,7 @@
 
 // Database connection
 require __DIR__ . '/../config/db.php';
+require __DIR__ . '/../config/storage.php';
 
 // Composer autoload (required for Endroid QR)
 // NEW: Load only if present to avoid fatal errors when vendor is missing.
@@ -21,7 +22,7 @@ header('Content-Type: application/json');
 // NewQrcode: Trim input to avoid whitespace-related QR mismatches.
 $guideId = trim($_POST['guide_id'] ?? '');
 // NewQrcode: Use a clean ID for filenames and DB updates.
-$guideIdClean = preg_replace('/\s+/', '', $guideId);
+$guideIdClean = strtoupper(preg_replace('/\s+/', '', $guideId));
 // NewQrcode: Build canonical profile URL once and reuse in all branches.
 $qrData = 'https://srilanka.travel/index.php?route=travel/guide&guide_reg_no='
     . urlencode($guideIdClean);
@@ -36,6 +37,19 @@ if (empty($guideId)) {
     exit;
 }
 
+$stmt = $pdo->prepare("SELECT g.id FROM guides g WHERE UPPER(REPLACE(g.guide_id, ' ', '')) = ? LIMIT 1");
+$stmt->execute([strtoupper($guideIdClean)]);
+$record = $stmt->fetchColumn();
+$guide = $record ? guide_row($pdo, $record) : null;
+if (!$guide || !preg_match('/^[NCAS]-[0-9]+$/', strtoupper($guideIdClean))) {
+    echo json_encode(['status'=>'error', 'message'=>'Guide not found or invalid guide number.']); exit;
+}
+$guideIdClean = strtoupper($guideIdClean);
+$externalDir = guide_storage_dir($guide['type_name'], $guide['province_name'], 'qr');
+$existing = guide_file($externalDir, $guideIdClean);
+if ($existing) {
+    echo json_encode(['status'=>'success','qr_path'=>'public/guide_file.php?kind=qr&id='.$guide['id'], 'qr_saved'=>true, 'qr_profile_url'=>$qrProfileUrl]); exit;
+}
 // NewQrcode: Store QR codes under the project /img/qr_codes folder (public/img doesn't exist).
 $qrDir = __DIR__ . '/../img/qr_codes/';
 if (!is_dir($qrDir)) {
@@ -88,7 +102,9 @@ if (!is_writable($qrDir)) {
             if ($qrImage === false) {
                 throw new Exception('QR library not available and online generation failed.');
             }
-            file_put_contents($filePath, $qrImage);
+            if (file_put_contents($filePath, $qrImage) !== strlen($qrImage) || !@getimagesize($filePath)) {
+                throw new Exception('Could not save a valid QR image.');
+            }
             $qrSaved = true;
         }
         // Relative path for preview (local file).
@@ -97,6 +113,26 @@ if (!is_writable($qrDir)) {
         // NewQrcode: Fall back to a remote QR image URL for preview if local generation fails.
         $qrImagePath = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=5&data=' . urlencode($qrData);
     }
+}
+
+// Copy the generated image to the configured category folder without overwriting an existing file.
+$externalSaved = false;
+if ($qrSaved && $externalDir && is_dir($externalDir) && is_writable($externalDir)) {
+    $destination = $externalDir . DIRECTORY_SEPARATOR . $guideIdClean . '.png';
+    $source = $qrDir . $fileName;
+    $out = @fopen($destination, 'xb');
+    if ($out) {
+        $in = @fopen($source, 'rb');
+        $copied = $in ? stream_copy_to_stream($in, $out) : false;
+        if ($in) fclose($in);
+        fclose($out);
+        $externalSaved = $copied !== false && $copied > 0 && $copied === filesize($source) && (bool)@getimagesize($destination);
+        if (!$externalSaved) @unlink($destination);
+    } else {
+        // Another request may have created the same QR while this request was running.
+        $externalSaved = (bool)@getimagesize($destination);
+    }
+    if ($externalSaved) $qrImagePath = 'public/guide_file.php?kind=qr&id=' . $guide['id'];
 }
 
 // NewQrcode: Always store the scan URL in the DB (image path is derived by ID).
@@ -110,5 +146,6 @@ echo json_encode([
     'status' => 'success',
     'qr_path' => $qrImagePath,
     'qr_saved' => $qrSaved,
+    'storage_warning' => !$externalDir ? 'No X drive QR folder is configured for this guide category.' : ((!is_dir($externalDir) || !is_writable($externalDir)) ? 'QR was not saved on the X drive. Check that the QR folder is available and writable by Apache.' : (!$externalSaved ? 'QR was not saved on the X drive. Check QR generation and folder permissions.' : '')),
     'qr_profile_url' => $qrProfileUrl
 ]);

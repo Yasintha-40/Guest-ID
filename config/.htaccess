@@ -1,0 +1,6 @@
+<Files "excel_paths.json">
+    Require all denied
+</Files>
+<FilesMatch "^excel-settings-">
+    Require all denied
+</FilesMatch>

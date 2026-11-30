@@ -1,0 +1,5 @@
+# Runtime-generated QR images
+img/qr_codes/
+
+# Local workbook samples used for manual imports
+csv_sample/

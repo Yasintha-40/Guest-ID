@@ -1,5 +1,6 @@
 <?php
 require_once '../config/db.php';
+require_once '../config/storage.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -25,40 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
 
-                if (!$guide_id || !$category) {
-                    echo json_encode(['success' => false, 'message' => 'Missing guide ID or category for image upload.']);
-                    exit;
-                }
-
-                $folderMap = [
-                    'National' => 'NATIONAL_GUIDE_PHOTO',
-                    'Chauffeur' => 'CHAUFFEUR_GUIDE_PHOTO',
-                    'Area' => 'AREA_GUIDE_PHOTO',
-                    'Site' => 'SITE_GUIDE_PHOTO'
-                ];
-
-                $folder = '../data/' . ($folderMap[$category] ?? 'OTHER_PHOTOS');
-                if (!is_dir($folder)) {
-                    mkdir($folder, 0777, true);
-                }
-
-                $ext = strtolower(pathinfo($image['name'], PATHINFO_EXTENSION));
-                $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-                if (!in_array($ext, $allowedExtensions, true)) {
-                    echo json_encode(['success' => false, 'message' => 'Only image files are allowed.']);
-                    exit;
-                }
-
-                $safeGuideId = preg_replace('/[^A-Za-z0-9_-]/', '', $guide_id);
-                $fileName = $safeGuideId . '.' . $ext;
-                $targetPath = $folder . '/' . $fileName;
-
-                if (!move_uploaded_file($image['tmp_name'], $targetPath)) {
-                    echo json_encode(['success' => false, 'message' => 'Could not save uploaded image.']);
-                    exit;
-                }
-
-                $newImagePath = $targetPath;
+                $guide = guide_row($pdo, (int)$id);
+                if (!$guide) throw new Exception('Guide not found.');
+                $newImagePath = save_guide_photo($guide, $image);
             }
 
             // We run the update regardless of whether data changed
@@ -78,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'message' => 'ID Generated Successfully.',
                 'new_path' => $newImagePath
             ]);
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             echo json_encode(['success' => false, 'message' => 'DB Error: ' . $e->getMessage()]);
         }
     } else {

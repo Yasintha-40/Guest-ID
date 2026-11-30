@@ -25,12 +25,14 @@
             </div>
         </a>
         <div class="d-flex align-items-center gap-2">
+            <a href="guides.php" class="btn btn-outline-light btn-sm">All Guides / Add Guide</a>
+            <a href="excel_settings.php" class="btn btn-outline-light btn-sm">Excel Settings</a>
             <!-- Quick navigation: open bulk print mode screen from header actions. -->
             <a href="Bulkbrintmode.php" class="bulk-print-header-btn btn-hover-animate">
                 <i class="fas fa-layer-group me-2"></i> BULK PRINT MODE
             </a>
             <button class="btn btn-outline-light btn-sm px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#importModal">
-                <i class="fas fa-file-import me-2"></i> BATCH IMPORT (EXCEL)
+                <i class="fas fa-file-import me-2"></i> BATCH IMPORT (CSV / EXCEL)
             </button>
         </div>
     </div>
@@ -184,10 +186,17 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
-                <p class="text-muted small mb-4">Upload a CSV file containing guide records.</p>
+                <p class="text-muted small mb-4">Select the category and upload a CSV or Excel (.xls or .xlsx) file. Area and Site guides also require a province. Existing records are skipped.</p>
+                <label class="fw-bold mb-2" for="importCategory">Guide category</label>
+                <select name="category" id="importCategory" class="form-select mb-3" required><option value="">Select category</option><option>National</option><option>Chauffeur</option><option>Area</option><option>Site</option></select>
+                <div id="importProvinceField" hidden>
+                    <label class="fw-bold mb-2" for="importProvince">Province</label>
+                    <select name="province" id="importProvince" class="form-select mb-3" disabled><option value="">Select province</option><?php foreach ($pdo->query('SELECT id, province_name FROM provinces ORDER BY province_name') as $p): ?><option value="<?= (int)$p['id'] ?>"><?= htmlspecialchars($p['province_name']) ?></option><?php endforeach; ?></select>
+                </div>
                 <div class="mb-3">
-                    <label class="fw-bold mb-2">Select CSV File</label>
-                    <input type="file" name="import_file" class="form-control" accept=".csv" required>
+                    <label class="fw-bold mb-2">Select CSV or Excel File</label>
+                    <input type="file" name="import_file" id="importFile" class="form-control" accept=".csv,.xls,.xlsx" required>
+                    <div id="importFileError" class="text-danger small mt-2" role="alert"></div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -197,6 +206,51 @@
         </form>
     </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+    const importCategory = document.getElementById('importCategory');
+    const importProvince = document.getElementById('importProvince');
+    const importProvinceField = document.getElementById('importProvinceField');
+    importCategory.addEventListener('change', function () {
+        const needsProvince = ['Area', 'Site'].includes(this.value);
+        importProvinceField.hidden = !needsProvince;
+        importProvince.disabled = !needsProvince;
+        importProvince.required = needsProvince;
+        if (!needsProvince) importProvince.value = '';
+    });
+    const importFile = document.getElementById('importFile');
+    const importForm = importFile.form;
+    importForm.addEventListener('submit', async function (event) {
+        const file = importFile.files[0];
+        if (!file || !/\.xls$/i.test(file.name)) return;
+        event.preventDefault();
+        const error = document.getElementById('importFileError');
+        error.textContent = '';
+        if (file.size > 10 * 1024 * 1024) {
+            error.textContent = 'Upload a file no larger than 10 MB.';
+            return;
+        }
+        if (typeof XLSX === 'undefined') {
+            error.textContent = 'Could not load the Excel converter. Check your internet connection and reload the page.';
+            return;
+        }
+        const button = importForm.querySelector('[type="submit"]');
+        button.disabled = true;
+        try {
+            const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+            const converted = new File([data], file.name.replace(/\.xls$/i, '.xlsx'), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            if (converted.size > 10 * 1024 * 1024) throw new Error('The converted file is larger than 10 MB.');
+            const transfer = new DataTransfer();
+            transfer.items.add(converted);
+            importFile.files = transfer.files;
+            importForm.requestSubmit();
+        } catch (e) {
+            error.textContent = e.message || 'Could not read this Excel file.';
+            button.disabled = false;
+        }
+    });
+</script>
 <div class="modal fade" id="genSuccessModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" style="max-width: 400px;">
         <div class="modal-content border-0 shadow-lg">
@@ -262,6 +316,7 @@ let currentGuide = null;
 function normalizeImagePath(path) {
     if (!path) return '../assets/img/default.jpg';
     const cleaned = String(path).trim().replace(/\\/g, '/');
+    if (cleaned.startsWith('guide_file.php?')) return cleaned;
     if (cleaned.startsWith('http://') || cleaned.startsWith('https://') || cleaned.startsWith('data:')) {
         return cleaned;
     }
@@ -321,6 +376,7 @@ function generateQrForGuide(guideId) {
         if (data.status !== 'success') {
             throw new Error(data.message || 'QR generation failed.');
         }
+        if (data.storage_warning) alert(data.storage_warning);
         return data;
     });
 }
@@ -339,7 +395,7 @@ function applyGeneratedQrToUi(qrData, expectedGuideId = '') {
         if (qrPath.startsWith('http://') || qrPath.startsWith('https://')) {
             qrImg.src = qrPath;
         } else {
-            qrImg.src = `../${qrPath}?t=${Date.now()}`;
+            qrImg.src = `../${qrPath}${qrPath.includes('?') ? '&' : '?'}t=${Date.now()}`;
         }
     }
 
@@ -407,7 +463,7 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
                 document.getElementById('editRegDate').value = g.reg_date;
                 document.getElementById('editExpDate').value = g.expiry_date;
                 
-                if (g.image_path) document.getElementById('displayImage').src = normalizeImagePath(g.image_path);
+                document.getElementById('displayImage').src = g.image_path ? normalizeImagePath(g.image_path) : '../img/default_photo.png';
                 if (g.qr_code_path) document.getElementById('displayQrLink').href = normalizeQrPath(g.qr_code_path);
 
                 // NEW: Render and show preview immediately after Find.
