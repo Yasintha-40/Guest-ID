@@ -4,3 +4,6 @@
 <FilesMatch "^excel-settings-">
     Require all denied
 </FilesMatch>
+<FilesMatch "\.(xls|xlsx)$">
+    Require all denied
+</FilesMatch>
