@@ -119,6 +119,7 @@ if (!is_writable($qrDir)) {
 
 // Copy the generated image to the configured category folder without overwriting an existing file.
 $externalSaved = false;
+if ($externalDir && !is_dir($externalDir)) @mkdir($externalDir, 0777, true);
 if ($qrSaved && $externalDir && is_dir($externalDir) && is_writable($externalDir)) {
     $destination = $externalDir . DIRECTORY_SEPARATOR . $guideIdClean . '.png';
     $source = $qrDir . $fileName;
@@ -151,6 +152,6 @@ echo json_encode([
     'status' => 'success',
     'qr_path' => $qrImagePath,
     'qr_saved' => $qrSaved,
-    'storage_warning' => !$externalDir ? 'No QR folder is configured for this guide category. Open Storage Settings.' : ((!is_dir($externalDir) || !is_writable($externalDir)) ? 'QR was not saved. Check the QR folder in Storage Settings and Apache permissions.' : (!$externalSaved ? 'QR was not saved. Check QR generation and folder permissions.' : '')),
+    'storage_warning' => (!$externalDir || !is_dir($externalDir) || !is_writable($externalDir)) ? 'Could not write to C:\\Guest-ID\\QR. Check Apache permissions.' : (!$externalSaved ? 'QR was not saved. Check QR generation and folder permissions.' : ''),
     'qr_profile_url' => $qrProfileUrl
 ]);

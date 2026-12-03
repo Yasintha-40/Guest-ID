@@ -2,8 +2,12 @@
 // Change this root if the share is mounted under a different path for Apache.
 const GUIDE_STORAGE_ROOT = 'X:\\Asela\\S & QA\\SLTDA\\S & Q\\Malith\\Deep Scan Malith\\Malith\\ID_Print';
 function guide_id_clean($id) { return strtoupper(preg_replace('/[\s\x{00a0}]+/u', '', trim($id))); }
-function guide_storage_dir($type, $province, $kind) {
+function guide_storage_dir($type, $province, $kind, $legacy = false) {
     global $pdo;
+    if (in_array($kind, ['photo', 'qr'], true) && !$legacy) {
+        if (!in_array($type, ['National', 'Chauffeur', 'Area', 'Site'], true)) return null;
+        return 'C:\\Guest-ID\\' . ($kind === 'photo' ? 'Photos' : 'QR') . DIRECTORY_SEPARATOR . $type;
+    }
     static $configured = null;
     if ($configured === null) {
         $configured = [];
@@ -62,7 +66,10 @@ function guide_media_file($pdo, $guide, $kind) {
         $id = preg_quote(guide_id_clean($guide['guide_id']), '/');
         if ($file && preg_match('/^(?:qr_)?' . $id . '\.(?:jpe?g|png|webp|gif)$/iD', $base) && is_file($file)) return $file;
     } catch (PDOException $e) { /* Older databases fall back to the configured folder. */ }
-    return guide_file(guide_storage_dir($guide['type_name'], $guide['province_name'], $kind), guide_id_clean($guide['guide_id']));
+    $id = guide_id_clean($guide['guide_id']);
+    $file = guide_file(guide_storage_dir($guide['type_name'], $guide['province_name'], $kind), $id);
+    if (!$file) $file = guide_file(guide_storage_dir($guide['type_name'], $guide['province_name'], $kind, true), $id);
+    return $file;
 }
 function store_guide_qr_path($pdo, $guide, $path, $profileUrl) {
     ensure_guide_media_table($pdo);
@@ -90,7 +97,8 @@ function save_guide_photo($guide, $upload) {
     $types = [IMAGETYPE_JPEG=>'jpg', IMAGETYPE_PNG=>'png', IMAGETYPE_WEBP=>'webp'];
     if (!$info || !isset($types[$info[2]])) throw new Exception('Use a valid JPEG, PNG or WebP image.');
     $dir = guide_storage_dir($guide['type_name'], $guide['province_name'], 'photo');
-    if (!$dir || !is_dir($dir) || !is_writable($dir)) throw new Exception('Photo folder is unavailable or not writable. Check Storage Settings and Apache permissions.');
+    if ($dir && !is_dir($dir)) @mkdir($dir, 0777, true);
+    if (!$dir || !is_dir($dir) || !is_writable($dir)) throw new Exception('Local photo folder is unavailable or not writable. Check Apache permissions for C:\\Guest-ID\\Photos.');
     ensure_guide_media_table($pdo);
     $lockName = 'guide_photo_' . sha1((string)$guide['id']);
     $lock = $pdo->prepare('SELECT GET_LOCK(?, 10)');
