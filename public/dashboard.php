@@ -123,6 +123,10 @@
                             </div>
                         </div>
 
+                        <div class="px-4 pb-3 text-end">
+                            <button type="button" class="btn btn-outline-primary" id="editDetailsBtn" data-bs-toggle="modal" data-bs-target="#detailsModal"><i class="fas fa-pen me-2"></i>Edit details</button>
+                        </div>
+
                         <div class="admin-section">
                             <form id="updateForm" class="row g-4">
                                 <input type="hidden" id="hiddenId">
@@ -149,6 +153,24 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form id="detailsForm" class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="detailsModalTitle">Edit guide details</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body"><div id="detailsError" class="alert alert-danger d-none" role="alert"></div><div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="detailsName">Full name</label><input class="form-control" id="detailsName" name="name_initials" maxlength="255" required></div>
+                <div class="col-md-6"><label class="form-label" for="detailsNick">Nickname</label><input class="form-control" id="detailsNick" name="name_nick" maxlength="100"></div>
+                <div class="col-md-6"><label class="form-label" for="detailsNic">NIC number</label><input class="form-control" id="detailsNic" name="nic" maxlength="20"></div>
+                <div class="col-md-6"><label class="form-label" for="detailsLanguages">Languages</label><input class="form-control" id="detailsLanguages" name="languages"></div>
+                <div class="col-md-6"><label class="form-label" for="detailsAddress1">Address line 1</label><input class="form-control" id="detailsAddress1" name="address1"></div>
+                <div class="col-md-6"><label class="form-label" for="detailsAddress2">Address line 2</label><input class="form-control" id="detailsAddress2" name="address2"></div>
+                <div class="col-12" id="detailsSiteField" hidden><label class="form-label" for="detailsSite">Assigned site</label><input class="form-control" id="detailsSite" name="site" maxlength="255"></div>
+            </div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save details</button></div>
+        </form>
     </div>
 </div>
 
@@ -311,6 +333,45 @@
 <script>
 // Track current guide data for preview rendering
 let currentGuide = null;
+let openDetailsAfterSearch = false;
+
+document.getElementById('detailsModal').addEventListener('show.bs.modal', () => {
+    if (!currentGuide) return;
+    const fields = {detailsName: 'name_initials', detailsNick: 'name_nick', detailsNic: 'nic', detailsLanguages: 'languages', detailsAddress1: 'address1', detailsAddress2: 'address2', detailsSite: 'site'};
+    Object.entries(fields).forEach(([id, key]) => { document.getElementById(id).value = currentGuide[key] || ''; });
+    document.getElementById('detailsSiteField').hidden = currentGuide.type_name !== 'Site';
+    document.getElementById('detailsError').classList.add('d-none');
+});
+
+document.getElementById('detailsForm').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!currentGuide) return;
+    const guideId = currentGuide.id;
+    const button = this.querySelector('[type="submit"]');
+    const error = document.getElementById('detailsError');
+    const data = new FormData(this);
+    data.append('id', guideId);
+    button.disabled = true;
+    error.classList.add('d-none');
+    try {
+        const response = await fetch('update_guide_details.php', {method: 'POST', body: data});
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Could not save details.');
+        if (!currentGuide || String(currentGuide.id) !== String(guideId)) return;
+        Object.assign(currentGuide, result.details);
+        document.getElementById('displayName').textContent = currentGuide.name_initials;
+        document.getElementById('displayNameNick').textContent = currentGuide.name_nick;
+        document.getElementById('displayNic').textContent = currentGuide.nic;
+        document.getElementById('displayLanguages').textContent = currentGuide.languages || 'English';
+        document.getElementById('displayAddress').textContent = [currentGuide.address1, currentGuide.address2].filter(Boolean).join(', ');
+        document.getElementById('displaySite').textContent = currentGuide.site || 'N/A';
+        if (typeof renderIdCardPreview === 'function') renderIdCardPreview(currentGuide);
+        bootstrap.Modal.getInstance(document.getElementById('detailsModal')).hide();
+    } catch (err) {
+        error.textContent = err.message || 'Could not save details.';
+        error.classList.remove('d-none');
+    } finally { button.disabled = false; }
+});
 
 // Normalize image paths to resolve correctly
 function normalizeImagePath(path) {
@@ -414,6 +475,8 @@ function applyGeneratedQrToUi(qrData, expectedGuideId = '') {
 // Search Controller
 document.getElementById('searchForm').addEventListener('submit', function(e) {
     e.preventDefault();
+    const shouldOpenDetails = openDetailsAfterSearch;
+    openDetailsAfterSearch = false;
     const id = document.getElementById('guideIdInput').value;
     const type = document.getElementById('guideType').value;
 
@@ -465,6 +528,10 @@ document.getElementById('searchForm').addEventListener('submit', function(e) {
                 
                 document.getElementById('displayImage').src = g.image_path ? normalizeImagePath(g.image_path) : '../img/default_photo.png';
                 if (g.qr_code_path) document.getElementById('displayQrLink').href = normalizeQrPath(g.qr_code_path);
+
+                if (shouldOpenDetails) {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('detailsModal')).show();
+                }
 
                 // NEW: Render and show preview immediately after Find.
                 if (typeof renderIdCardPreview === 'function') {
@@ -710,6 +777,15 @@ if (pdfButton) {
 }
 
 
+const directoryParams = new URLSearchParams(window.location.search);
+const directoryId = directoryParams.get('id');
+const directoryType = directoryParams.get('type');
+if (directoryId && ['National', 'Chauffeur', 'Area', 'Site'].includes(directoryType)) {
+    document.getElementById('guideIdInput').value = directoryId;
+    document.getElementById('guideType').value = directoryType;
+    openDetailsAfterSearch = directoryParams.get('edit') === '1';
+    document.getElementById('searchForm').requestSubmit();
+}
 </script>
 </body>
 </html>

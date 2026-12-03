@@ -1,6 +1,6 @@
 <?php
 /** Read rows from the first worksheet of an XLSX workbook. */
-function import_xlsx_rows($path) {
+function import_xlsx_rows($path, $sheetName = '') {
     if (!class_exists('ZipArchive')) throw new Exception('Excel import requires the PHP ZIP extension.');
     $zip = new ZipArchive();
     if ($zip->open($path) !== true) throw new Exception('Could not open the Excel workbook.');
@@ -23,6 +23,11 @@ function import_xlsx_rows($path) {
         $rels = $xml($read('xl/_rels/workbook.xml.rels'));
         if (!$workbook || !$rels || !isset($workbook->sheets->sheet[0])) throw new Exception('Excel workbook has no worksheets.');
         $sheet = $workbook->sheets->sheet[0];
+        if ($sheetName !== '') {
+            $sheet = null;
+            foreach ($workbook->sheets->sheet as $candidate) if ((string)$candidate['name'] === $sheetName) { $sheet = $candidate; break; }
+            if ($sheet === null) throw new Exception('Worksheet not found: ' . $sheetName);
+        }
         $rid = (string)$sheet->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')->id;
         $target = null;
         foreach ($rels->Relationship as $rel) if ((string)$rel['Id'] === $rid) { $target = (string)$rel['Target']; break; }
