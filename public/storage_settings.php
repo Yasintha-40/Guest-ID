@@ -10,6 +10,13 @@ foreach (['National', 'Chauffeur', 'Area', 'Site'] as $category) {
 }
 foreach ($provinces as $province) $keys['photo:Area:' . $province] = 'Area — ' . $province . ' photos';
 $message = ''; $error = ''; $warnings = []; $values = [];
+foreach (['C:\\Guest-ID\\Photos', 'C:\\Guest-ID\\QR'] as $storageFolder) {
+    if (!is_dir($storageFolder) && !@mkdir($storageFolder, 0777, true) && !is_dir($storageFolder)) {
+        $warnings[] = 'Could not create ' . $storageFolder . '. Check the permissions of the account running Apache.';
+    } elseif (!is_writable($storageFolder)) {
+        $warnings[] = $storageFolder . ' is not writable by the account running Apache.';
+    }
+}
 if (empty($_SESSION['storage_settings_token'])) $_SESSION['storage_settings_token'] = bin2hex(random_bytes(32));
 try {
     $pdo->exec('CREATE TABLE IF NOT EXISTS guide_storage_settings (setting_key VARCHAR(100) NOT NULL PRIMARY KEY, folder_path VARCHAR(1000) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
@@ -45,7 +52,7 @@ try {
 <main class="container py-4"><h1 class="h2">Photo and QR storage settings</h1><p class="text-muted">New photos and QR codes are saved under C:\Guest-ID\Photos and C:\Guest-ID\QR on the computer running Apache. Existing settings are retained for finding older files.</p>
 <?php if ($message): ?><div class="alert alert-success"><?=h($message)?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-danger"><?=h($error)?></div><?php endif; ?>
-<?php if ($warnings): ?><div class="alert alert-warning"><strong>Saved, but check these folders:</strong><ul class="mb-0"><?php foreach ($warnings as $warning): ?><li><?=h($warning)?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<?php if ($warnings): ?><div class="alert alert-warning"><strong>Check these folders:</strong><ul class="mb-0"><?php foreach ($warnings as $warning): ?><li><?=h($warning)?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <div class="alert alert-info">The paths below are used only to locate older files and do not change where new photos or QR codes are saved. Changing a path does not move files. Network folders must be accessible to Apache.</div>
 <form method="post" class="card"><input type="hidden" name="token" value="<?=h($_SESSION['storage_settings_token'])?>"><h2 class="h5 mb-3">Folders by guide category</h2>
 <?php foreach ($keys as $key => $label): if ($key === 'photo:Area:' . ($provinces[0] ?? '')): ?><h2 class="h5 mt-3 mb-3">Area photo folders by province (optional)</h2><?php endif; ?>
