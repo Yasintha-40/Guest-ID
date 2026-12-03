@@ -20,7 +20,8 @@ function guide_storage_dir($type, $province, $kind) {
     $categoryKey = $kind . ':' . $type;
     if (!empty($configured[$specificKey])) return $configured[$specificKey];
     if (!empty($configured[$categoryKey])) return $configured[$categoryKey];
-    $root = GUIDE_STORAGE_ROOT;
+    $root = !empty($configured['storage:root']) ? rtrim($configured['storage:root'], "\\/") : GUIDE_STORAGE_ROOT;
+    if (preg_match('/^[A-Za-z]:$/', $root)) $root .= '\\';
     $paths = [
         'National' => ['photo' => 'NATIONAL_GUIDE/NATIONAL_GUIDE_PHOTO', 'qr' => 'NATIONAL_GUIDE/NATIONAL_GUIDE_QR'],
         'Chauffeur' => ['photo' => 'CHAUFFEUR_GUIDE/CHAUFFEUR_GUIDE_PHOTO', 'qr' => 'CHAUFFEUR_GUIDE/CHAUFFEUR QR'],

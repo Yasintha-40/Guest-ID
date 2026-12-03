@@ -4,7 +4,7 @@ require __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/storage.php';
 function h($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 $provinces = $pdo->query('SELECT province_name FROM provinces ORDER BY province_name')->fetchAll(PDO::FETCH_COLUMN);
-$keys = [];
+$keys = ['storage:root' => 'Base folder for guide files'];
 foreach (['National', 'Chauffeur', 'Area', 'Site'] as $category) {
     foreach (['photo', 'qr'] as $kind) $keys[$kind . ':' . $category] = $category . ' — ' . ($kind === 'photo' ? 'Photos' : 'QR codes');
 }
@@ -46,7 +46,7 @@ try {
 <?php if ($message): ?><div class="alert alert-success"><?=h($message)?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-danger"><?=h($error)?></div><?php endif; ?>
 <?php if ($warnings): ?><div class="alert alert-warning"><strong>Saved, but check these folders:</strong><ul class="mb-0"><?php foreach ($warnings as $warning): ?><li><?=h($warning)?></li><?php endforeach; ?></ul></div><?php endif; ?>
-<div class="alert alert-info">Blank fields use the existing default folders. For Area photos, a province path overrides the general Area photo path. Changing a path does not move existing files; copy them to the new folder if needed. Browse opens a folder picker on the XAMPP computer. If Apache runs as a Windows service or this page is opened remotely, enter the folder path manually. For network folders, use a UNC path accessible to the Apache service.</div>
+<div class="alert alert-info">Set the base folder once to use its existing category subfolders. Individual category and province paths override the base folder. Blank fields use the default folders. Changing a path does not move existing files. Browse opens a folder picker on the XAMPP computer; for network folders, enter a UNC path accessible to Apache.</div>
 <form method="post" class="card"><input type="hidden" name="token" value="<?=h($_SESSION['storage_settings_token'])?>"><h2 class="h5 mb-3">Folders by guide category</h2>
 <?php foreach ($keys as $key => $label): if ($key === 'photo:Area:' . ($provinces[0] ?? '')): ?><h2 class="h5 mt-3 mb-3">Area photo folders by province (optional)</h2><?php endif; ?>
 <div class="row g-2 align-items-center border-bottom pb-3 mb-3"><div class="col-lg-4"><label class="form-label mb-0" for="folder-<?=h($key)?>"><?=h($label)?></label></div><div class="col-lg-8"><div class="input-group"><input class="form-control" id="folder-<?=h($key)?>" name="folder[<?=h($key)?>]" value="<?=h($values[$key] ?? '')?>" maxlength="1000" placeholder="C:\xampp\guide-files or \\server\share\folder"><button class="btn btn-outline-primary browse-folder" type="button">Choose Folder</button></div></div></div>
