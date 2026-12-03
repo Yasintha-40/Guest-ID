@@ -58,6 +58,16 @@ CREATE TABLE IF NOT EXISTS excel_settings (
     file_path VARCHAR(1000) NOT NULL,
     sheet_name VARCHAR(31) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+CREATE TABLE IF NOT EXISTS guide_storage_settings (
+    setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
+    folder_path VARCHAR(1000) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+CREATE TABLE IF NOT EXISTS guide_media_paths (
+    guide_record_id INT NOT NULL PRIMARY KEY,
+    photo_file_path TEXT NULL,
+    qr_image_file_path TEXT NULL,
+    CONSTRAINT guide_media_record_fk FOREIGN KEY (guide_record_id) REFERENCES guides(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

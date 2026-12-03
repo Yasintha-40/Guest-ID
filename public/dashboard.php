@@ -27,6 +27,7 @@
         <div class="d-flex align-items-center gap-2">
             <a href="guides.php" class="btn btn-outline-light btn-sm">All Guides / Add Guide</a>
             <a href="excel_settings.php" class="btn btn-outline-light btn-sm">Excel Settings</a>
+            <a href="storage_settings.php" class="btn btn-outline-light btn-sm">Storage Settings</a>
             <!-- Quick navigation: open bulk print mode screen from header actions. -->
             <a href="Bulkbrintmode.php" class="bulk-print-header-btn btn-hover-animate">
                 <i class="fas fa-layer-group me-2"></i> BULK PRINT MODE
@@ -329,7 +330,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
         crossorigin="anonymous"></script>
 <!-- Updated: Print now uses PDF export for stable output (no browser CSS recalculation) -->
-<script src="../assets/js/idcardpreview.js?v=20260625d"></script>
+<script src="../assets/js/idcardpreview.js?v=20261203b"></script>
 <script>
 // Track current guide data for preview rendering
 let currentGuide = null;
@@ -469,6 +470,9 @@ function applyGeneratedQrToUi(qrData, expectedGuideId = '') {
     if (currentGuide && profileUrl) {
         // Update part: keep current guide data in sync for preview refresh / printing.
         currentGuide.qr_code_path = profileUrl;
+    }
+    if (currentGuide && qrPath) {
+        currentGuide.qr_image_url = /^https?:\/\//i.test(qrPath) ? qrPath : '../' + qrPath;
     }
 }
 
@@ -612,7 +616,7 @@ document.getElementById('updateForm').addEventListener('submit', function(e) {
                 currentGuide.expiry_date = expDate;
                 if (data.new_path) {
                     currentGuide.image_path = data.new_path;
-                    document.getElementById('displayImage').src = data.new_path + '?v=' + new Date().getTime();
+                    document.getElementById('displayImage').src = data.new_path + (data.new_path.includes('?') ? '&' : '?') + 'v=' + new Date().getTime();
                 }
             }
 
@@ -697,7 +701,7 @@ document.getElementById('photoForm').addEventListener('submit', function(e) {
         btn.innerHTML = original;
 
         if(data.success) {
-            const newImagePath = data.new_path + '?v=' + new Date().getTime();
+            const newImagePath = data.new_path + (data.new_path.includes('?') ? '&' : '?') + 'v=' + new Date().getTime();
 
             // Update the main record image with a cache-buster
             document.getElementById('displayImage').src = newImagePath;

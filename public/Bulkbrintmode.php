@@ -140,7 +140,7 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bulk Print Mode</title>
-  <link rel="stylesheet" href="../assets/css/Bulkbrintmode.css?v=20260223c">
+  <link rel="stylesheet" href="../assets/css/Bulkbrintmode.css?v=20261203a">
   <link rel="stylesheet" href="../assets/css/idcardpreview.css?v=20260625">
 </head>
 <body>
@@ -246,7 +246,7 @@ try {
           <table>
             <thead>
               <tr>
-                <th class="col-select"><button id="select-all" type="button" title="Select all (up to 15)">Select</button></th>
+                <th class="col-select"><button id="select-all" type="button" title="Select guides on this page (up to 15)">Select</button></th>
                 <th>Guide ID</th>
                 <th>Full Name</th>
                 <th>Nick Name</th>
@@ -263,6 +263,14 @@ try {
           </table>
         </div>
 
+        <nav class="table-pagination" aria-label="Guide pages">
+          <span id="page-info" aria-live="polite"></span>
+          <div class="table-pagination__buttons">
+            <button id="prev-page" class="btn pagination-btn" type="button">Previous</button>
+            <button id="next-page" class="btn pagination-btn" type="button">Next</button>
+          </div>
+        </nav>
+
       </section>
 
       <footer class="printer-note">
@@ -278,7 +286,7 @@ try {
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
-  <script src="../assets/js/idcardpreview.js?v=20260625d"></script>
-  <script src="../assets/js/Bulkbrintmode.js?v=20260223d"></script>
+  <script src="../assets/js/idcardpreview.js?v=20261203b"></script>
+  <script src="../assets/js/Bulkbrintmode.js?v=20261203b"></script>
 </body>
 </html>

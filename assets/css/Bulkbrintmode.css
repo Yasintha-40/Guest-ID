@@ -242,6 +242,10 @@ select:focus {
   to { transform: rotate(360deg); }
 }
 .table-wrap { overflow-x: auto; }
+.table-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 18px; color: #475569; font-size: 14px; }
+.table-pagination__buttons { display: flex; gap: 8px; }
+.pagination-btn { background: #fff; border: 1px solid #cbd5e1; color: #1e3a8a; }
+.pagination-btn:hover:not(:disabled) { background: #eff6ff; }
 table { width: 100%; border-collapse: collapse; min-width: 980px; }
 thead { background: var(--primary); color: #fff; }
 th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #edf1f5; }

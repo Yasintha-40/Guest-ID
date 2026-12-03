@@ -46,8 +46,10 @@ if (!$guide || !preg_match('/^[NCAS]-[0-9]+$/', strtoupper($guideIdClean))) {
 }
 $guideIdClean = strtoupper($guideIdClean);
 $externalDir = guide_storage_dir($guide['type_name'], $guide['province_name'], 'qr');
-$existing = guide_file($externalDir, $guideIdClean);
+$existing = guide_media_file($pdo, $guide, 'qr');
 if ($existing) {
+    try { store_guide_qr_path($pdo, $guide, $existing, $qrProfileUrl); }
+    catch (Throwable $e) { echo json_encode(['status'=>'error','message'=>'Could not save the QR reference in the database.']); exit; }
     echo json_encode(['status'=>'success','qr_path'=>'public/guide_file.php?kind=qr&id='.$guide['id'], 'qr_saved'=>true, 'qr_profile_url'=>$qrProfileUrl]); exit;
 }
 // NewQrcode: Store QR codes under the project /img/qr_codes folder (public/img doesn't exist).
@@ -135,17 +137,20 @@ if ($qrSaved && $externalDir && is_dir($externalDir) && is_writable($externalDir
     if ($externalSaved) $qrImagePath = 'public/guide_file.php?kind=qr&id=' . $guide['id'];
 }
 
-// NewQrcode: Always store the scan URL in the DB (image path is derived by ID).
-$stmt = $pdo->prepare(
-    "UPDATE guides SET qr_code_path = ? WHERE REPLACE(guide_id, ' ', '') = ?"
-);
-$stmt->execute([$qrProfileUrl, $guideIdClean]);
+// Keep the profile URL and the image file path as separate database values.
+try {
+    $savedFile = $externalSaved ? $destination : ($qrSaved ? $filePath : null);
+    store_guide_qr_path($pdo, $guide, $savedFile, $qrProfileUrl);
+} catch (Throwable $e) {
+    echo json_encode(['status'=>'error', 'message'=>'Could not save the QR reference in the database.']);
+    exit;
+}
 
 // Success response (qr_path may be local relative path or a remote URL)
 echo json_encode([
     'status' => 'success',
     'qr_path' => $qrImagePath,
     'qr_saved' => $qrSaved,
-    'storage_warning' => !$externalDir ? 'No X drive QR folder is configured for this guide category.' : ((!is_dir($externalDir) || !is_writable($externalDir)) ? 'QR was not saved on the X drive. Check that the QR folder is available and writable by Apache.' : (!$externalSaved ? 'QR was not saved on the X drive. Check QR generation and folder permissions.' : '')),
+    'storage_warning' => !$externalDir ? 'No QR folder is configured for this guide category. Open Storage Settings.' : ((!is_dir($externalDir) || !is_writable($externalDir)) ? 'QR was not saved. Check the QR folder in Storage Settings and Apache permissions.' : (!$externalSaved ? 'QR was not saved. Check QR generation and folder permissions.' : '')),
     'qr_profile_url' => $qrProfileUrl
 ]);

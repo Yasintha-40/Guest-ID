@@ -1,5 +1,6 @@
 ﻿(function () {
   const MAX_SELECTION = 15;
+  const PAGE_SIZE = 15;
   const RECENT_DAYS = 90;
   const allGuides = Array.isArray(window.BULK_PRINT_GUIDES) ? window.BULK_PRINT_GUIDES : [];
 
@@ -25,6 +26,9 @@
   const capacityBar = document.getElementById('capacity-bar');
   const backButton = document.getElementById('back-button');
   const printLoadingBanner = document.getElementById('print-loading-banner');
+  const prevPageBtn = document.getElementById('prev-page');
+  const nextPageBtn = document.getElementById('next-page');
+  const pageInfo = document.getElementById('page-info');
 
   let filterCategory = categoryFilter ? categoryFilter.value : 'national';
   let filterStatus = statusFilter ? statusFilter.value : 'recently-added';
@@ -32,6 +36,7 @@
   let loadedStatus = filterStatus;
   let selectedIds = new Set();
   let isPrinting = false;
+  let currentPage = 1;
 
   statMax.textContent = String(MAX_SELECTION);
   maxSelectionLabel.textContent = String(MAX_SELECTION);
@@ -291,16 +296,16 @@
         if (!summary) continue;
 
         const guide = await fetchGuideForCard(summary);
-        await generateQrForGuideId(summary.id);
+        const qrData = await generateQrForGuideId(summary.id);
         guide.reg_date = issuedDate;
         guide.expiry_date = expiryDate;
         guide.status = 'Printed';
 
         renderIdCardPreview(guide);
         const qrEl = document.getElementById('cardQr');
-        if (qrEl && guide.guide_id) {
-          const qrId = String(guide.guide_id).replace(/\s+/g, '');
-          qrEl.src = '../img/qr_codes/qr_' + qrId + '.png?t=' + Date.now();
+        if (qrEl && qrData.qr_path) {
+          const qrPath = String(qrData.qr_path);
+          qrEl.src = (/^https?:\/\//i.test(qrPath) ? qrPath : '../' + qrPath) + (qrPath.includes('?') ? '&' : '?') + 't=' + Date.now();
         }
         if (typeof waitForPreviewImages === 'function') {
           await waitForPreviewImages(preview, 8000);
@@ -398,7 +403,7 @@
     }, 6000);
   }
 
-  function updateSummary(filtered) {
+  function updateSummary(filtered, visible) {
     const selectedCount = selectedIds.size;
     statTotal.textContent = String(filtered.length);
     statSelected.textContent = String(selectedCount);
@@ -432,22 +437,32 @@
       }
     }
 
-    const visibleIds = filtered.map(function (g) { return g.id; });
+    const visibleIds = visible.map(function (g) { return g.id; });
     const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(function (id) { return selectedIds.has(id); });
     selectAllBtn.textContent = allVisibleSelected ? 'Deselect' : 'Select';
-    selectAllBtn.title = allVisibleSelected ? 'Deselect all' : 'Select all (up to 15)';
+    selectAllBtn.title = allVisibleSelected ? 'Deselect this page' : 'Select this page (up to 15)';
+    selectAllBtn.disabled = visibleIds.length === 0;
   }
 
   function renderRows() {
     const filtered = getFilteredGuides();
+    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, pageCount);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const visible = filtered.slice(start, start + PAGE_SIZE);
+    pageInfo.textContent = filtered.length
+      ? 'Showing ' + (start + 1) + '–' + (start + visible.length) + ' of ' + filtered.length + ' · Page ' + currentPage + ' of ' + pageCount
+      : 'No records';
+    prevPageBtn.disabled = currentPage <= 1;
+    nextPageBtn.disabled = currentPage >= pageCount;
 
     if (filtered.length === 0) {
       tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:40px;color:#6b7280;">No guides found. Adjust filters and click "Load Guides".</td></tr>';
-      updateSummary(filtered);
+      updateSummary(filtered, visible);
       return;
     }
 
-    const html = filtered.map(function (guide) {
+    const html = visible.map(function (guide) {
       const isSelected = selectedIds.has(guide.id);
       return '' +
         '<tr class="guide-row' + (isSelected ? ' selected' : '') + '" data-id="' + guide.id + '">' +
@@ -466,7 +481,7 @@
     }).join('');
 
     tbody.innerHTML = html;
-    updateSummary(filtered);
+    updateSummary(filtered, visible);
   }
 
   function toggleSelection(id) {
@@ -508,6 +523,7 @@
     loadedCategory = filterCategory;
     loadedStatus = filterStatus;
     selectedIds = new Set();
+    currentPage = 1;
     successBox.classList.add('hidden');
     renderRows();
   });
@@ -531,7 +547,8 @@
 
   selectAllBtn.addEventListener('click', function () {
     const filtered = getFilteredGuides();
-    const visibleIds = filtered.map(function (g) { return g.id; });
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const visibleIds = filtered.slice(start, start + PAGE_SIZE).map(function (g) { return g.id; });
     const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(function (id) { return selectedIds.has(id); });
 
     if (allVisibleSelected) {
@@ -547,6 +564,13 @@
     }
 
     renderRows();
+  });
+
+  prevPageBtn.addEventListener('click', function () {
+    if (currentPage > 1) { currentPage -= 1; renderRows(); }
+  });
+  nextPageBtn.addEventListener('click', function () {
+    if (currentPage * PAGE_SIZE < getFilteredGuides().length) { currentPage += 1; renderRows(); }
   });
 
   clearAllBtn.addEventListener('click', function () {

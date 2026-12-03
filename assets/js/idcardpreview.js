@@ -380,7 +380,9 @@ function renderIdCardPreview(guide) {
                 qrEl.src = '../img/default_qr.png';
             }
         };
-        if (guide.guide_id) {
+        if (guide.qr_image_url) {
+            setSrc('cardQr', guide.qr_image_url);
+        } else if (guide.guide_id) {
             const qrId = String(guide.guide_id).replace(/\s+/g, '');
             setSrc('cardQr', `../img/qr_codes/qr_${qrId}.png`);
         } else {
@@ -388,7 +390,9 @@ function renderIdCardPreview(guide) {
         }
         syncDefaultQrClass();
     } else {
-        if (guide.guide_id) {
+        if (guide.qr_image_url) {
+            setSrc('cardQr', guide.qr_image_url);
+        } else if (guide.guide_id) {
             const qrId = String(guide.guide_id).replace(/\s+/g, '');
             setSrc('cardQr', `../img/qr_codes/qr_${qrId}.png`);
         } else {

@@ -21,8 +21,9 @@ $stmt->execute([$cleanId, $type]);
 $guide = $stmt->fetch();
 
 if ($guide) {
-    $localPhoto = guide_file(guide_storage_dir($guide['type_name'], $guide['province_name'], 'photo'), guide_id_clean($guide['guide_id']));
+    $localPhoto = guide_media_file($pdo, $guide, 'photo');
     if ($localPhoto) $guide['image_path'] = 'guide_file.php?kind=photo&id=' . $guide['id'];
+    if (guide_media_file($pdo, $guide, 'qr')) $guide['qr_image_url'] = 'guide_file.php?kind=qr&id=' . $guide['id'];
     // Force "N/A" if the join didn't find a province name
     if (empty($guide['province_name'])) {
         $guide['province_name'] = 'N/A';
